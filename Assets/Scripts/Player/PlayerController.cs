@@ -69,11 +69,15 @@ namespace PassingOverIt.Player
         [SerializeField] private float dashDamping = 0f;
 
         [Header("Camera Dead Zone")]
+        [Tooltip("World-space offset from player root (feet) to the camera's center anchor (chest/neck height).")]
+        [SerializeField] private Vector3 cameraTargetOffset = new Vector3(0f, 1f, 0f);
         [SerializeField] private bool useDeadZone = true;
         [Tooltip("Half-extents of the dead zone (X: horizontal, Y: vertical, Z: depth).")]
         [SerializeField] private Vector3 deadZoneSize = new Vector3(2f, 1.5f, 2f);
-        [Tooltip("Snap the camera target to the player while dashing.")]
+        [Tooltip("Snap the camera target to the player anchor while dashing.")]
         [SerializeField] private bool snapDeadZoneOnDash = true;
+        [Tooltip("Speed at which vertical dead-zone offset smoothly recenters when grounded.")]
+        [SerializeField, Min(0.1f)] private float groundedVerticalRecenterSpeed = 6f;
         [SerializeField] private bool showDeadZoneGizmos = true;
 
         [Header("References")]
@@ -87,7 +91,6 @@ namespace PassingOverIt.Player
         private const float RecoverAngleTolerance = 0.5f;
         private const float BaseDiveGetUpClipDuration = 2.8f;       // 80 frames @ 30 fps (Dive_GetUp)
         private const float BaseExplosionGetUpClipDuration = 1.8f;        // 54 frames @ 30 fps (Explosion_GetUp)
-        private const float GetUpRunExitTime = 0.85f;                     // Transition exit time to Run in Animator
 
         // Input & camera
         private InputSystemActions _inputActions;
@@ -201,32 +204,13 @@ namespace PassingOverIt.Player
 
         public bool HasBomb => BombManager.Instance != null && BombManager.Instance.CurrentHolderObjectId.Value == ObjectId;
 
-        /// <summary>Local move input magnitude (0-1). Blends into run when get-up reaches 85% exit time.</summary>
+        /// <summary>Local move input magnitude (0-1). Returns 0 while recovering from dive or knockback.</summary>
         public float MoveInputMagnitude
         {
             get
             {
-                if (_knockbackPhase != KnockbackPhase.None)
-                {
-                    if (_knockbackPhase == KnockbackPhase.GettingUp)
-                    {
-                        float total = BaseExplosionGetUpClipDuration / Mathf.Max(0.1f, explosionGetUpAnimSpeed);
-                        if (_knockbackTimer <= total * (1f - GetUpRunExitTime))
-                            return _moveInput.magnitude;
-                    }
+                if (_knockbackPhase != KnockbackPhase.None || _divePhase != DivePhase.None)
                     return 0f;
-                }
-
-                if (_divePhase != DivePhase.None)
-                {
-                    if (_divePhase == DivePhase.GettingUp)
-                    {
-                        float total = BaseDiveGetUpClipDuration / Mathf.Max(0.1f, diveGetUpAnimSpeed);
-                        if (_diveTimer <= total * (1f - GetUpRunExitTime))
-                            return _moveInput.magnitude;
-                    }
-                    return 0f;
-                }
 
                 float mag = _moveInput.magnitude;
                 if (_landingTimer > 0f && mag > 0f)
@@ -317,7 +301,7 @@ namespace PassingOverIt.Player
             UpdateAxisControllerState();
 
             _cameraTargetProxy = new GameObject($"CameraFollowTarget_{OwnerId}").transform;
-            _cameraTargetProxy.position = transform.position;
+            _cameraTargetProxy.position = GetCameraAnchorPosition();
             freeLookCam.Target.TrackingTarget = _cameraTargetProxy;
         }
 
@@ -700,16 +684,6 @@ namespace PassingOverIt.Player
                 case DivePhase.GettingUp:
                     _diveTimer -= Time.deltaTime;
 
-                    if (IsLocalDriver && _inputActions != null)
-                        _moveInput = _inputActions.Player.Move.ReadValue<Vector2>();
-
-                    float totalDiveDuration = BaseDiveGetUpClipDuration / Mathf.Max(0.1f, diveGetUpAnimSpeed);
-                    if (_diveTimer <= totalDiveDuration * (1f - GetUpRunExitTime) && _moveInput.magnitude >= MoveInputThreshold)
-                    {
-                        EndDive();
-                        break;
-                    }
-
                     characterController.Move(Vector3.up * (groundedGravity * Time.deltaTime));
 
                     if (_diveTimer <= 0f)
@@ -746,23 +720,41 @@ namespace PassingOverIt.Player
                 _orbitalFollow.TrackerSettings.PositionDamping = Vector3.one * value;
         }
 
-        /// <summary>Keeps the camera target within the dead zone around the player (local owner only).</summary>
+        private Vector3 GetCameraAnchorPosition() => transform.position + cameraTargetOffset;
+
+        private void SnapCameraTargetToAnchor()
+        {
+            if (_cameraTargetProxy != null)
+                _cameraTargetProxy.position = GetCameraAnchorPosition();
+        }
+
+        /// <summary>Keeps the camera target within the dead zone around the player anchor (local owner only).</summary>
         private void UpdateCameraTarget()
         {
             if (_cameraTargetProxy == null) return;
 
+            Vector3 anchorPos = GetCameraAnchorPosition();
+
             if (!useDeadZone || (_isDashing && snapDeadZoneOnDash))
             {
-                _cameraTargetProxy.position = transform.position;
+                _cameraTargetProxy.position = anchorPos;
                 return;
             }
 
-            Vector3 offset = _cameraTargetProxy.position - transform.position;
+            Vector3 offset = _cameraTargetProxy.position - anchorPos;
             offset.x = Mathf.Clamp(offset.x, -deadZoneSize.x, deadZoneSize.x);
             offset.y = Mathf.Clamp(offset.y, -deadZoneSize.y, deadZoneSize.y);
             offset.z = Mathf.Clamp(offset.z, -deadZoneSize.z, deadZoneSize.z);
 
-            _cameraTargetProxy.position = transform.position + offset;
+            if (_isGrounded && !_isJumping && offset.y != 0f)
+            {
+                float t = 1f - Mathf.Exp(-groundedVerticalRecenterSpeed * Time.deltaTime);
+                offset.y = Mathf.Lerp(offset.y, 0f, t);
+                if (Mathf.Abs(offset.y) < 0.001f)
+                    offset.y = 0f;
+            }
+
+            _cameraTargetProxy.position = anchorPos + offset;
         }
 
         private void OnDrawGizmosSelected()
@@ -771,7 +763,7 @@ namespace PassingOverIt.Player
 
             Vector3 center = Application.isPlaying && _cameraTargetProxy != null
                 ? _cameraTargetProxy.position
-                : transform.position;
+                : GetCameraAnchorPosition();
 
             Gizmos.color = new Color(1f, 0.8f, 0.2f, 0.9f);
             Gizmos.DrawWireCube(center, deadZoneSize * 2f);
@@ -965,16 +957,6 @@ namespace PassingOverIt.Player
                 case KnockbackPhase.GettingUp:
                     _knockbackTimer -= Time.deltaTime;
 
-                    if (IsLocalDriver && _inputActions != null)
-                        _moveInput = _inputActions.Player.Move.ReadValue<Vector2>();
-
-                    float totalKnockbackDuration = BaseExplosionGetUpClipDuration / Mathf.Max(0.1f, explosionGetUpAnimSpeed);
-                    if (_knockbackTimer <= totalKnockbackDuration * (1f - GetUpRunExitTime) && _moveInput.magnitude >= MoveInputThreshold)
-                    {
-                        EndKnockback();
-                        break;
-                    }
-
                     if (IsLocalDriver)
                     {
                         characterController.Move(Vector3.up * (groundedGravity * Time.deltaTime));
@@ -1045,6 +1027,8 @@ namespace PassingOverIt.Player
                 transform.position = position;
             }
             _playerAnimation?.PlayExplosionAnimation(false);
+            if (IsLocalDriver)
+                SnapCameraTargetToAnchor();
         }
 
         #endregion

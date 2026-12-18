@@ -1092,17 +1092,17 @@ MonoBehaviour:
     RotationDamping: {x: 1, y: 1, z: 1}
     QuaternionDamping: 1
   OrbitStyle: 1
-  Radius: 10
+  Radius: 8
   Orbits:
     Top:
-      Radius: 8
+      Radius: 7
       Height: 6
     Center:
-      Radius: 8
+      Radius: 7
       Height: 3
     Bottom:
       Radius: 7
-      Height: -0.5
+      Height: 0.1
     SplineCurvature: 0
   RecenteringTarget: 2
   HorizontalAxis:
@@ -4977,7 +4977,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1047167535}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 05312881a022449a88a42af5353f8ed7, type: 3}
   m_Name: 
@@ -8542,8 +8542,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TouchCameraField
   freeLookCam: {fileID: 0}
-  sensitivityX: 0.1
-  sensitivityY: 0.1
+  sensitivityX: 0.2
+  sensitivityY: 0.2
   invertY: 0
 --- !u!114 &1429576663
 MonoBehaviour:
