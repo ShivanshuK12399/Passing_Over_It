@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Soft drop shadows -->
+  <g transform="translate(0, 8)" fill="#000000" fill-opacity="0.16">
+    <path d="M150 182 Q138 170 154 170 L194 170 Q206 170 214 180 L264 244 Q272 256 264 268 L214 332 Q206 342 194 342 L154 342 Q138 342 150 330 L204 256 Z" />
+    <path d="M250 182 Q238 170 254 170 L294 170 Q306 170 314 180 L364 244 Q372 256 364 268 L314 332 Q306 342 294 342 L254 342 Q238 342 250 330 L304 256 Z" />
+  </g>
+
+  <!-- Trailing geometric chevron (solid off-white) -->
+  <path d="M150 182 Q138 170 154 170 L194 170 Q206 170 214 180 L264 244 Q272 256 264 268 L214 332 Q206 342 194 342 L154 342 Q138 342 150 330 L204 256 Z" fill="#F4F4F4" />
+
+  <!-- Leading geometric chevron (solid off-white) -->
+  <path d="M250 182 Q238 170 254 170 L294 170 Q306 170 314 180 L364 244 Q372 256 364 268 L314 332 Q306 342 294 342 L254 342 Q238 342 250 330 L304 256 Z" fill="#F4F4F4" />
+</svg>

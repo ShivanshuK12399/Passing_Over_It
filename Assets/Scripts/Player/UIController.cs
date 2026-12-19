@@ -162,10 +162,5 @@ public class UIController : MonoBehaviour
         {
             bombHolderIndicator.SetActive(localHasBomb);
         }
-
-        if (passBombButton != null)
-        {
-            passBombButton.interactable = localHasBomb;
-        }
     }
 }
