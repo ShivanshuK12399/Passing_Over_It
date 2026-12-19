@@ -68,18 +68,18 @@
 
   
 ## 🏃‍♂️ Phase 6: Character Animation Setup & Network Synchronization
-- [ ] **6.1 Animator Controller Setup (`PlayerAnimatorController.controller`)**
-  - [ ] **Base Movement Layer**: Setup BlendTree for Idle/Walk/Run driven by `Speed` float.
-  - [ ] **Air & Action States**: Add `JumpStart`, `InAir`, `Land`, `Dash`, and `Dive` states with state transitions.
-  - [ ] **Upper-Body Layer (Avatar Mask)**: Create isolated upper-body layer for `HoldBomb` pose and `PassBomb` swipe gesture.
-- [ ] **6.2 Dedicated Animation Controller Script (`PlayerAnimation.cs`)**
-  - [ ] Create `PlayerAnimation.cs` component attached to Player prefab.
-  - [ ] Read movement parameters from `PlayerController.cs` (`Speed`, `IsGrounded`, `IsDashing`, `IsDiving`, `IsJumping`).
-  - [ ] Feed animator floats, bools, and triggers locally.
-- [ ] **6.3 Fish-Net Network Animator Integration (`NetworkAnimator`)**
-  - [ ] Attach Fish-Net `NetworkAnimator` component to Player prefab.
-  - [ ] Bind component to Player `Animator`.
-  - [ ] Configure synchronized animation parameters & triggers across server and observers for low-latency visual sync.
+- [x] **6.1 Animator Controller Setup (`PlayerAnimatorController.controller`)**
+  - [x] **Base Movement Layer**: Setup BlendTree for Idle/Walk/Run driven by `Speed` float.
+  - [x] **Air & Action States**: Add `JumpStart`, `InAir`, `Land`, `Dash`, and `Dive` states with state transitions.
+  - [x] **Upper-Body Layer (Avatar Mask)**: Create isolated upper-body layer for `HoldBomb` pose and `PassBomb` swipe gesture.
+- [x] **6.2 Dedicated Animation Controller Script (`PlayerAnimation.cs`)**
+  - [x] Create `PlayerAnimation.cs` component attached to Player prefab.
+  - [x] Read movement parameters from `PlayerController.cs` (`Speed`, `IsGrounded`, `IsDashing`, `IsDiving`, `IsJumping`).
+  - [x] Feed animator floats, bools, and triggers locally.
+- [x] **6.3 Fish-Net Network Animator Integration (`NetworkAnimator`)**
+  - [x] Attach Fish-Net `NetworkAnimator` component to Player prefab.
+  - [x] Bind component to Player `Animator`.
+  - [x] Configure synchronized animation parameters & triggers across server and observers for low-latency visual sync.
 
 ---
 

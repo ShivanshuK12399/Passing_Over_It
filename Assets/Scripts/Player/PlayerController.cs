@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using PassingOverIt.Arena;
 using PassingOverIt.Bomb;
 
 namespace PassingOverIt.Player
@@ -23,6 +24,15 @@ namespace PassingOverIt.Player
         [SerializeField] private float jumpGravity = -80f;
         [SerializeField] private float fallGravity = -100f;
         [SerializeField] private float groundedGravity = -10f;
+
+        [Header("Run Start Inertia")]
+        [Tooltip("Duration in seconds to ease from rest to full move speed when starting to run on the ground (0 disables).")]
+        [SerializeField, Min(0f)] private float runStartDuration = 0.2f;
+        [Tooltip("Speed multiplier curve (0 to 1) evaluated over Run Start Duration. Ease-in gives a subtle inertia pause before accelerating.")]
+        [SerializeField] private AnimationCurve runStartCurve = new AnimationCurve(
+            new Keyframe(0f, 0f, 0f, 0f),
+            new Keyframe(1f, 1f, 2f, 0f)
+        );
 
         [Header("Landing Deceleration")]
         [Tooltip("Speed multiplier applied immediately upon landing from a jump/fall (e.g. 0.75 = 75% speed).")]
@@ -45,6 +55,8 @@ namespace PassingOverIt.Player
 
         [Header("Dive")]
         [SerializeField] private float diveDistance = 12f; // Target horizontal dive speed.
+        [Tooltip("Upward vertical velocity applied when starting a dive (0 keeps existing vertical velocity).")]
+        [SerializeField, Min(0f)] private float diveUpwardForce = 8f;
         [SerializeField] private float diveGravity = -20f;
         [SerializeField] private float diveSlideDuration = 1.0f; // Belly slide duration slowing down to stop.
         [SerializeField, Min(0.1f)] private float diveGetUpAnimSpeed = 1f; // Speed multiplier for Dive_GetUp animation.
@@ -85,7 +97,6 @@ namespace PassingOverIt.Player
         public Transform cam;
 
         private const float MoveInputThreshold = 0.1f;
-        private const float DiveSpeedLerpRate = 6f;
         private const float DiveRotationRate = 8f;
         private const float RecoverRotationRate = 20f;
         private const float RecoverAngleTolerance = 0.5f;
@@ -98,12 +109,15 @@ namespace PassingOverIt.Player
         private CinemachineInputAxisController _axisController;
         private Transform _cameraTargetProxy;
         private PlayerAnimation _playerAnimation;
+        private Vector3 _normalControllerCenter;
         private bool _isInitialized;
 
         // Locomotion
         private Vector2 _moveInput;
         private Vector3 _moveDir;
         private bool _isGrounded;
+        private bool _wasMoving;
+        private float _runStartTimer;
 
         // Vertical movement
         private float _verticalSpeed;
@@ -112,6 +126,12 @@ namespace PassingOverIt.Player
         // Landing deceleration
         private float _landingTimer;
         private bool _wasGrounded = true;
+
+        // Bounce block push
+        private Vector3 _bounceVelocity;
+        private float _bounceTimer;
+        private float _bounceDuration;
+        private float _lastBounceTime = -999f;
 
         // Dash
         private bool _isDashing, _canDash = true;
@@ -232,6 +252,9 @@ namespace PassingOverIt.Player
 
             if (characterController == null)
                 characterController = GetComponent<CharacterController>();
+
+            if (characterController != null)
+                _normalControllerCenter = characterController.center;
         }
 
         private void OnEnable()
@@ -303,6 +326,7 @@ namespace PassingOverIt.Player
             _cameraTargetProxy = new GameObject($"CameraFollowTarget_{OwnerId}").transform;
             _cameraTargetProxy.position = GetCameraAnchorPosition();
             freeLookCam.Target.TrackingTarget = _cameraTargetProxy;
+            SetCameraDamping(normalDamping);
         }
 
         private void OnDestroy()
@@ -446,7 +470,7 @@ namespace PassingOverIt.Player
 
         private void OnDashInput(InputAction.CallbackContext context)
         {
-            if (!_canDash || _isDashing || _isDiving || _divePhase != DivePhase.None || _knockbackPhase != KnockbackPhase.None) return;
+            if (!_isGrounded || !_canDash || _isDashing || _isDiving || _divePhase != DivePhase.None || _knockbackPhase != KnockbackPhase.None) return;
             if (disableDashDuringLanding && _landingTimer > 0f) return;
 
             Vector3 dir = GetActionDirection();
@@ -469,11 +493,17 @@ namespace PassingOverIt.Player
         private void HandleMovement()
         {
             _moveInput = _inputActions.Player.Move.ReadValue<Vector2>();
+            bool isMoving = _moveInput.magnitude >= MoveInputThreshold;
 
-            if (_moveInput.magnitude >= MoveInputThreshold)
+            if (isMoving)
             {
-                float camY = cam != null ? cam.eulerAngles.y : 0f;
-                float targetAngle = Mathf.Atan2(_moveInput.x, _moveInput.y) * Mathf.Rad2Deg + camY;
+                if (!_wasMoving)
+                {
+                    _runStartTimer = _isGrounded ? 0f : runStartDuration;
+                    _wasMoving = true;
+                }
+
+                float targetAngle = CalculateTargetYaw(_moveInput);
 
                 if (!_isRecoveringRotation)
                 {
@@ -486,18 +516,66 @@ namespace PassingOverIt.Player
             else
             {
                 _moveDir = Vector3.zero;
+                ResetRunStart();
             }
 
             float speedMultiplier = 1f;
+            if (isMoving && _isGrounded && _runStartTimer < runStartDuration)
+            {
+                _runStartTimer = Mathf.Min(_runStartTimer + Time.deltaTime, runStartDuration);
+                float startProgress = Mathf.Clamp01(_runStartTimer / runStartDuration);
+                speedMultiplier *= runStartCurve.Evaluate(startProgress);
+            }
+
             if (_landingTimer > 0f)
             {
                 _landingTimer -= Time.deltaTime;
                 float t = 1f - Mathf.Clamp01(_landingTimer / Mathf.Max(0.01f, landingRecoveryDuration));
-                speedMultiplier = Mathf.Lerp(landingSpeedMultiplier, 1f, t);
+                speedMultiplier *= Mathf.Lerp(landingSpeedMultiplier, 1f, t);
             }
 
             Vector3 velocity = _moveDir * (moveSpeed * speedMultiplier) + Vector3.up * UpdateVerticalSpeed();
+
+            if (_bounceTimer > 0f)
+            {
+                _bounceTimer -= Time.deltaTime;
+                float bounceFactor = _bounceDuration > 0.001f ? Mathf.Clamp01(_bounceTimer / _bounceDuration) : 0f;
+                velocity += _bounceVelocity * bounceFactor;
+            }
+
             characterController.Move(velocity * Time.deltaTime);
+        }
+
+        private float CalculateTargetYaw(Vector2 input)
+        {
+            float camY = cam != null ? cam.eulerAngles.y : 0f;
+            return Mathf.Atan2(input.x, input.y) * Mathf.Rad2Deg + camY;
+        }
+
+        private bool TryGetMoveInputYaw(out float targetYaw)
+        {
+            targetYaw = 0f;
+            if (!IsLocalDriver || _inputActions == null)
+                return false;
+
+            _moveInput = _inputActions.Player.Move.ReadValue<Vector2>();
+            if (_moveInput.magnitude < MoveInputThreshold)
+                return false;
+
+            targetYaw = CalculateTargetYaw(_moveInput);
+            return true;
+        }
+
+        private void ResetRunStart()
+        {
+            _wasMoving = false;
+            _runStartTimer = 0f;
+        }
+
+        private void SkipRunStart()
+        {
+            _wasMoving = true;
+            _runStartTimer = runStartDuration;
         }
 
         /// <summary>Applies gravity, and resolves buffered jump input into a jump (grounded) or dive (airborne).</summary>
@@ -551,6 +629,7 @@ namespace PassingOverIt.Player
             _isJumping = true;
             _canDash = false;
             _landingTimer = 0f;
+            _runStartTimer = runStartDuration;
 
             _playerAnimation?.PlayJumpAnimation();
             ServerJumpRpc();
@@ -593,6 +672,7 @@ namespace PassingOverIt.Player
 
             _isDashing = false;
             _dashCooldownTimer = dashCooldown;
+            SkipRunStart();
             SetCameraDamping(normalDamping);
         }
 
@@ -630,10 +710,12 @@ namespace PassingOverIt.Player
             _isJumpPressed = false;
             _isDashing = false;
 
-            characterController.height = diveControllerHeight;
+            SetControllerHeight(diveControllerHeight);
 
             _diveDir = dir;
-            _currentDiveSpeed = 0f;
+            _currentDiveSpeed = diveDistance;
+            if (diveUpwardForce > 0f)
+                _verticalSpeed = diveUpwardForce;
             _landingTimer = 0f;
 
             _playerAnimation?.PlayDiveAnimation();
@@ -644,7 +726,6 @@ namespace PassingOverIt.Player
             switch (_divePhase)
             {
                 case DivePhase.Airborne:
-                    _currentDiveSpeed = Mathf.Lerp(_currentDiveSpeed, diveDistance, DiveSpeedLerpRate * Time.deltaTime);
                     _verticalSpeed += diveGravity * Time.deltaTime;
 
                     Vector3 airVelocity = _diveDir * _currentDiveSpeed + Vector3.up * _verticalSpeed;
@@ -670,8 +751,13 @@ namespace PassingOverIt.Player
                     Vector3 slideVelocity = (_diveDir * _currentDiveSlideSpeed) + (Vector3.up * groundedGravity);
                     characterController.Move(slideVelocity * Time.deltaTime);
 
-                    Quaternion upright = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-                    transform.rotation = Quaternion.Slerp(transform.rotation, upright, DiveRotationRate * Time.deltaTime);
+                    Vector3 currentEuler = transform.eulerAngles;
+                    float pitchX = Mathf.LerpAngle(currentEuler.x, 0f, DiveRotationRate * Time.deltaTime);
+                    float rollZ = Mathf.LerpAngle(currentEuler.z, 0f, DiveRotationRate * Time.deltaTime);
+                    float yawY = TryGetMoveInputYaw(out float slideTargetYaw)
+                        ? Mathf.LerpAngle(currentEuler.y, slideTargetYaw, turnSpeed * Time.deltaTime)
+                        : currentEuler.y;
+                    transform.rotation = Quaternion.Euler(pitchX, yawY, rollZ);
 
                     if (_diveTimer <= 0f)
                     {
@@ -701,7 +787,19 @@ namespace PassingOverIt.Player
             _canDive = true;
             _verticalSpeed = 0f;
             _isRecoveringRotation = true;
-            characterController.height = normalControllerHeight;
+            SetControllerHeight(normalControllerHeight);
+            ResetRunStart();
+        }
+
+        private void SetControllerHeight(float height)
+        {
+            if (characterController == null) return;
+
+            float bottomY = _normalControllerCenter.y - normalControllerHeight * 0.5f;
+            characterController.height = height;
+            Vector3 center = _normalControllerCenter;
+            center.y = bottomY + height * 0.5f;
+            characterController.center = center;
         }
 
         [ServerRpc]
@@ -767,6 +865,72 @@ namespace PassingOverIt.Player
 
             Gizmos.color = new Color(1f, 0.8f, 0.2f, 0.9f);
             Gizmos.DrawWireCube(center, deadZoneSize * 2f);
+        }
+
+        #endregion
+
+        #region Bounce Blocks
+
+        private void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (!IsLocalDriver || IsEliminated.Value || _knockbackPhase != KnockbackPhase.None)
+                return;
+
+            if (!BounceBlock.TryGetFromCollider(hit.collider, out BounceBlock block))
+                return;
+
+            if (Time.time - _lastBounceTime < block.BounceCooldown)
+                return;
+
+            _lastBounceTime = Time.time;
+            _landingTimer = 0f;
+
+            // Cancel dash so side push-back feels instant instead of fighting dash movement.
+            if (_isDashing)
+            {
+                _isDashing = false;
+                SetCameraDamping(normalDamping);
+            }
+
+            Vector3 normal = hit.normal;
+            if (normal.y > 0.65f)
+            {
+                // Top trampoline bounce
+                if (_divePhase != DivePhase.None)
+                    EndDive();
+
+                _verticalSpeed = block.TopBounceVelocity;
+                _isJumping = false;
+            }
+            else
+            {
+                // Side bumper push-back + small hop
+                Vector3 pushDir = new Vector3(normal.x, 0f, normal.z);
+                if (pushDir.sqrMagnitude < 0.001f)
+                    pushDir = transform.position - block.transform.position;
+                pushDir.y = 0f;
+                pushDir = pushDir.sqrMagnitude > 0.001f ? pushDir.normalized : -transform.forward;
+
+                _bounceVelocity = pushDir * block.SideBounceSpeed;
+                _bounceDuration = block.SideBounceDuration;
+                _bounceTimer = block.SideBounceDuration;
+                _verticalSpeed = Mathf.Max(_verticalSpeed, block.SideBounceHop);
+            }
+
+            block.PlayBounceAnimation(normal);
+            ServerBounceBlockRpc(block.transform.position, normal);
+        }
+
+        [ServerRpc]
+        private void ServerBounceBlockRpc(Vector3 blockPosition, Vector3 hitNormal)
+            => ObserversBounceBlockRpc(blockPosition, hitNormal);
+
+        [ObserversRpc(ExcludeOwner = true)]
+        private void ObserversBounceBlockRpc(Vector3 blockPosition, Vector3 hitNormal)
+        {
+            BounceBlock block = BounceBlock.FindNearest(blockPosition);
+            if (block != null)
+                block.PlayBounceAnimation(hitNormal);
         }
 
         #endregion
@@ -904,7 +1068,7 @@ namespace PassingOverIt.Player
             if (characterController != null)
             {
                 characterController.enabled = true;
-                characterController.height = normalControllerHeight;
+                SetControllerHeight(normalControllerHeight);
             }
 
             _playerAnimation?.PlayExplosionAnimation(true);
@@ -977,6 +1141,7 @@ namespace PassingOverIt.Player
             _canDive = true;
             _canDash = true;
             _isRecoveringRotation = true;
+            ResetRunStart();
             _playerAnimation?.PlayExplosionAnimation(false);
 
             if (IsServerStarted)

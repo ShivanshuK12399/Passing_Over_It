@@ -1097,7 +1097,7 @@ MonoBehaviour:
   Orbits:
     Top:
       Radius: 7
-      Height: 6
+      Height: 5
     Center:
       Radius: 7
       Height: 3
