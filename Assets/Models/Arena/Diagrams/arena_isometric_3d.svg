@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+  <defs>
+    <linearGradient id="skyBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#69B7E0"/>
+      <stop offset="55%" stop-color="#A6DCF0"/>
+      <stop offset="100%" stop-color="#E7F6F5"/>
+    </linearGradient>
+    <linearGradient id="islandSide" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#53666D"/>
+      <stop offset="50%" stop-color="#3B4B52"/>
+      <stop offset="100%" stop-color="#2B373D"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Stylized Bright Sky Backdrop -->
+  <rect width="1200" height="800" fill="url(#skyBg)"/>
+
+  <!-- Soft clouds -->
+  <g fill="#FFFFFF" fill-opacity="0.72">
+    <ellipse cx="180" cy="145" rx="72" ry="26"/>
+    <ellipse cx="220" cy="130" rx="44" ry="24"/>
+    <ellipse cx="990" cy="135" rx="84" ry="28"/>
+    <ellipse cx="945" cy="120" rx="48" ry="24"/>
+    <ellipse cx="640" cy="96" rx="58" ry="20"/>
+  </g>
+
+  <!-- Title Card (top-left) -->
+  <rect x="36" y="30" width="470" height="82" rx="14" fill="#18222C" fill-opacity="0.86"/>
+  <text x="58" y="64" fill="#F4F6F8" font-size="25" font-weight="800">3D ISOMETRIC CONCEPT VIEW</text>
+  <text x="58" y="92" fill="#B6C9D8" font-size="14">Panda Bamboo Courtyard  •  Mid-tone floor for crisp UI &amp; bomb readability</text>
+
+  <!-- Distant stylized bamboo stalks (left & right framing) -->
+  <g stroke="#2F5B42" stroke-linecap="round">
+    <line x1="88" y1="680" x2="96" y2="290" stroke="#447A59" stroke-width="14"/>
+    <line x1="118" y1="700" x2="122" y2="360" stroke="#36664A" stroke-width="11"/>
+    <line x1="1080" y1="700" x2="1074" y2="300" stroke="#447A59" stroke-width="14"/>
+    <line x1="1112" y1="680" x2="1104" y2="390" stroke="#36664A" stroke-width="11"/>
+  </g>
+  <g fill="#5B9E70">
+    <ellipse cx="108" cy="300" rx="34" ry="10" transform="rotate(-18 108 300)"/>
+    <ellipse cx="76" cy="340" rx="32" ry="9" transform="rotate(20 76 340)"/>
+    <ellipse cx="1062" cy="312" rx="36" ry="10" transform="rotate(16 1062 312)"/>
+    <ellipse cx="1096" cy="356" rx="30" ry="9" transform="rotate(-22 1096 356)"/>
+  </g>
+
+  <!-- Arena Floating Island Shadow -->
+  <ellipse cx="600" cy="692" rx="430" ry="74" fill="#2A5870" fill-opacity="0.22"/>
+
+  <!-- Arena Underside Rim (extruded stone slab) -->
+  <path d="M168 470 L168 525 C168 640 362 720 600 720 C838 720 1032 640 1032 525 L1032 470 Z" fill="url(#islandSide)" stroke="#222C31" stroke-width="3"/>
+
+  <!-- Outer Bowl Wall Back Half (3.8m) -->
+  <path d="M168 470 C168 338 362 246 600 246 C838 246 1032 338 1032 470 L1000 470 C1000 358 820 282 600 282 C380 282 200 358 200 470 Z"
+        fill="#6F868F" stroke="#2D393E" stroke-width="3"/>
+  <!-- Outer Wall inner bevel (back) -->
+  <path d="M200 470 C200 358 380 282 600 282 C820 282 1000 358 1000 470 L984 480 C984 380 812 312 600 312 C388 312 216 380 216 480 Z"
+        fill="#50626A" stroke="#2D393E" stroke-width="2"/>
+
+  <!-- Warm Courtyard Floor Surface (Mid-tone sandstone) -->
+  <ellipse cx="600" cy="482" rx="404" ry="184" fill="#C9B393" stroke="#7A6A54" stroke-width="3"/>
+  <!-- Subtle mid-ring inlay -->
+  <ellipse cx="600" cy="482" rx="284" ry="128" fill="#BFA888" stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="2.5"/>
+  <!-- Outer sprint lane line -->
+  <ellipse cx="600" cy="482" rx="348" ry="158" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="10 8"/>
+
+  <!-- Back-left LoS Pillar (3.2m) -->
+  <g transform="translate(366, 336)">
+    <polygon points="-24,0 0,-12 24,0 0,12" fill="#7D96A3" stroke="#1E292E" stroke-width="2"/>
+    <polygon points="-24,0 0,12 0,88 -24,76" fill="#49606B" stroke="#1E292E" stroke-width="2"/>
+    <polygon points="0,12 24,0 24,76 0,88" fill="#354750" stroke="#1E292E" stroke-width="2"/>
+  </g>
+  <!-- Back-right LoS Pillar (3.2m) -->
+  <g transform="translate(834, 336)">
+    <polygon points="-24,0 0,-12 24,0 0,12" fill="#7D96A3" stroke="#1E292E" stroke-width="2"/>
+    <polygon points="-24,0 0,12 0,88 -24,76" fill="#49606B" stroke="#1E292E" stroke-width="2"/>
+    <polygon points="0,12 24,0 24,76 0,88" fill="#354750" stroke="#1E292E" stroke-width="2"/>
+  </g>
+
+  <!-- Back Jumpable Crate (1.5m) -->
+  <g transform="translate(598, 334)">
+    <polygon points="-28,0 0,-13 28,0 0,13" fill="#E8BE78" stroke="#6E4E21" stroke-width="2"/>
+    <polygon points="-28,0 0,13 0,48 -28,35" fill="#C9964D" stroke="#6E4E21" stroke-width="2"/>
+    <polygon points="0,13 28,0 28,35 0,48" fill="#A67837" stroke="#6E4E21" stroke-width="2"/>
+  </g>
+
+  <!-- Back-right Dive Gate (1.4m clearance) -->
+  <g transform="translate(744, 412)">
+    <rect x="-46" y="-42" width="10" height="44" fill="#2A6E7A" stroke="#12424A" stroke-width="2"/>
+    <rect x="36" y="-42" width="10" height="44" fill="#2A6E7A" stroke="#12424A" stroke-width="2"/>
+    <rect x="-50" y="-52" width="100" height="16" rx="4" fill="#38D4E8" stroke="#12424A" stroke-width="2"/>
+  </g>
+
+  <!-- Center Raised Hub Dais (+1.5m) -->
+  <g>
+    <!-- Base shadow -->
+    <ellipse cx="600" cy="494" rx="146" ry="66" fill="#000000" fill-opacity="0.16"/>
+    <!-- Cylinder wall -->
+    <path d="M460 456 L460 488 C460 524 522 552 600 552 C678 552 740 524 740 488 L740 456 Z" fill="#5D7563" stroke="#2D3D31" stroke-width="2.5"/>
+    <!-- Top dais face -->
+    <ellipse cx="600" cy="456" rx="140" ry="62" fill="#7D9B84" stroke="#F4F6F8" stroke-opacity="0.80" stroke-width="3"/>
+    <ellipse cx="600" cy="456" rx="92" ry="40" fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="2"/>
+    <!-- Center emblem -->
+    <ellipse cx="600" cy="456" rx="34" ry="15" fill="#E6C26E" stroke="#5A4E36" stroke-width="2"/>
+    <!-- Front-left wood ramp -->
+    <polygon points="440,518 492,486 534,504 482,538" fill="#C49A6A" stroke="#5D462E" stroke-width="2"/>
+    <!-- Front-right wood ramp -->
+    <polygon points="760,518 708,486 666,504 718,538" fill="#B58B5C" stroke="#5D462E" stroke-width="2"/>
+    <!-- Back-left ramp hint -->
+    <polygon points="452,412 496,432 526,416 482,396" fill="#B58B5C" stroke="#5D462E" stroke-width="2"/>
+    <!-- Back-right ramp hint -->
+    <polygon points="748,412 704,432 674,416 718,396" fill="#A57E52" stroke="#5D462E" stroke-width="2"/>
+  </g>
+
+  <!-- Stylized PandaChibi Characters for Scale -->
+  <!-- Bomb Carrier on Center Dais (unmistakable red aura ring) -->
+  <g transform="translate(596, 408)">
+    <ellipse cx="0" cy="44" rx="28" ry="12" fill="#FF4D42" fill-opacity="0.45" stroke="#FF4D42" stroke-width="2.5"/>
+    <ellipse cx="0" cy="24" rx="14" ry="18" fill="#F4F6F8" stroke="#1A1D24" stroke-width="2.5"/>
+    <rect x="-12" y="20" width="24" height="8" fill="#1A1D24"/>
+    <circle cx="-8" cy="-4" r="5" fill="#1A1D24"/>
+    <circle cx="8" cy="-4" r="5" fill="#1A1D24"/>
+    <circle cx="0" cy="4" r="12" fill="#F4F6F8" stroke="#1A1D24" stroke-width="2.5"/>
+    <circle cx="-4" cy="4" r="2" fill="#1A1D24"/>
+    <circle cx="4" cy="4" r="2" fill="#1A1D24"/>
+    <!-- Tiny bomb held above/right -->
+    <circle cx="20" cy="14" r="9" fill="#FF4D42" stroke="#1A1D24" stroke-width="2"/>
+    <line x1="25" y1="6" x2="29" y2="1" stroke="#FFE066" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="30" cy="0" r="3" fill="#FFE066"/>
+  </g>
+
+  <!-- Runner diving near front-left gate -->
+  <g transform="translate(410, 500)">
+    <ellipse cx="14" cy="24" rx="22" ry="8" fill="#000" fill-opacity="0.18"/>
+    <rect x="-4" y="8" width="32" height="16" rx="8" fill="#F4F6F8" stroke="#1A1D24" stroke-width="2.2"/>
+    <circle cx="26" cy="14" r="8" fill="#F4F6F8" stroke="#1A1D24" stroke-width="2.2"/>
+    <line x1="-22" y1="14" x2="-8" y2="14" stroke="#38E8FF" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Runner escaping on right -->
+  <g transform="translate(796, 514)">
+    <ellipse cx="0" cy="40" rx="14" ry="6" fill="#000" fill-opacity="0.18"/>
+    <ellipse cx="0" cy="22" rx="12" ry="16" fill="#F4F6F8" stroke="#1A1D24" stroke-width="2.2"/>
+    <rect x="-10" y="18" width="20" height="7" fill="#1A1D24"/>
+    <circle cx="-7" cy="-3" r="4.5" fill="#1A1D24"/>
+    <circle cx="7" cy="-3" r="4.5" fill="#1A1D24"/>
+    <circle cx="0" cy="4" r="10.5" fill="#F4F6F8" stroke="#1A1D24" stroke-width="2.2"/>
+  </g>
+
+  <!-- Front-left LoS Pillar -->
+  <g transform="translate(330, 486)">
+    <polygon points="-24,0 0,-12 24,0 0,12" fill="#7D96A3" stroke="#1E292E" stroke-width="2"/>
+    <polygon points="-24,0 0,12 0,90 -24,78" fill="#49606B" stroke="#1E292E" stroke-width="2"/>
+    <polygon points="0,12 24,0 24,78 0,90" fill="#354750" stroke="#1E292E" stroke-width="2"/>
+  </g>
+
+  <!-- Front-left Dive Gate -->
+  <g transform="translate(468, 560)">
+    <rect x="-46" y="-42" width="10" height="44" fill="#2A6E7A" stroke="#12424A" stroke-width="2"/>
+    <rect x="36" y="-42" width="10" height="44" fill="#2A6E7A" stroke="#12424A" stroke-width="2"/>
+    <rect x="-50" y="-52" width="100" height="16" rx="4" fill="#38D4E8" stroke="#12424A" stroke-width="2"/>
+  </g>
+
+  <!-- Front-right Jumpable Box -->
+  <g transform="translate(888, 502)">
+    <polygon points="-28,0 0,-13 28,0 0,13" fill="#E8BE78" stroke="#6E4E21" stroke-width="2"/>
+    <polygon points="-28,0 0,13 0,48 -28,35" fill="#C9964D" stroke="#6E4E21" stroke-width="2"/>
+    <polygon points="0,13 28,0 28,35 0,48" fill="#A67837" stroke="#6E4E21" stroke-width="2"/>
+  </g>
+
+  <!-- Front Outer Wall (cut low slightly for cutaway visibility) -->
+  <path d="M168 470 C168 588 362 674 600 674 C838 674 1032 588 1032 470 L1004 470 C1004 570 822 644 600 644 C378 644 196 570 196 470 Z"
+        fill="#6F868F" stroke="#2D393E" stroke-width="2.5" fill-opacity="0.82"/>
+
+  <!-- Callout Labels with leader lines -->
+  <g font-size="13" font-weight="700">
+    <!-- Bomb Carrier callout -->
+    <line x1="628" y1="406" x2="718" y2="218" stroke="#18222C" stroke-width="2"/>
+    <rect x="650" y="182" width="210" height="36" rx="8" fill="#FF4D42"/>
+    <text x="755" y="205" fill="#FFFFFF" text-anchor="middle">Red Reserved for Bomb Only</text>
+
+    <!-- LoS Pillar callout -->
+    <line x1="366" y1="324" x2="296" y2="246" stroke="#18222C" stroke-width="2"/>
+    <rect x="160" y="210" width="180" height="36" rx="8" fill="#354750"/>
+    <text x="250" y="233" fill="#F4F6F8" text-anchor="middle">LoS Pillar (3.2m tall)</text>
+
+    <!-- Jumpable crate callout -->
+    <line x1="912" y1="490" x2="1008" y2="452" stroke="#18222C" stroke-width="2"/>
+    <rect x="970" y="416" width="194" height="36" rx="8" fill="#6E4E21"/>
+    <text x="1067" y="439" fill="#FFF3DC" text-anchor="middle">Jump Box (1.5m tall)</text>
+
+    <!-- Dive gate callout -->
+    <line x1="468" y1="600" x2="386" y2="712" stroke="#18222C" stroke-width="2"/>
+    <rect x="256" y="712" width="224" height="36" rx="8" fill="#125C68"/>
+    <text x="368" y="735" fill="#E3FAFC" text-anchor="middle">Dive-Under Gate (1.4m gap)</text>
+
+    <!-- Raised center hub callout -->
+    <line x1="664" y1="536" x2="736" y2="712" stroke="#18222C" stroke-width="2"/>
+    <rect x="656" y="712" width="248" height="36" rx="8" fill="#3E5443"/>
+    <text x="780" y="735" fill="#E6F2E8" text-anchor="middle">Center Dais (+1.5m, 4 Ramps)</text>
+  </g>
+</svg>
+
