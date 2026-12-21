@@ -145,7 +145,10 @@ namespace PassingOverIt.EditorTools
                     BoxCollider col = block.AddComponent<BoxCollider>();
                     col.center = new Vector3(0f, 0.75f, 0f);
                     col.size = new Vector3(2.2f, 1.5f, 2.2f);
-                    block.AddComponent<BounceBlock>();
+                    BounceBlock bounceBlock = block.AddComponent<BounceBlock>();
+                    SerializedObject bounceSo = new SerializedObject(bounceBlock);
+                    bounceSo.FindProperty("blockCollider").objectReferenceValue = col;
+                    bounceSo.ApplyModifiedPropertiesWithoutUndo();
                 }
             }
 

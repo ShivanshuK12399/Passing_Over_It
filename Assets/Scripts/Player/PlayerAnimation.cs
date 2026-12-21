@@ -11,6 +11,11 @@ namespace PassingOverIt.Player
     [RequireComponent(typeof(PlayerController))]
     public class PlayerAnimation : MonoBehaviour
     {
+        [Header("References")]
+        [SerializeField] private PlayerController controller;
+        [SerializeField] private Animator animator;
+
+        [Header("Settings")]
         [Tooltip("How fast the Speed parameter ramps up/down. Increase for snappier transitions.")]
         [SerializeField] private float speedSmoothRate = 10f;
 
@@ -33,9 +38,6 @@ namespace PassingOverIt.Player
         private static readonly int DiveGetUpSpeedHash      = Animator.StringToHash("DiveGetUpSpeed");
         private static readonly int ExplosionGetUpSpeedHash = Animator.StringToHash("ExplosionGetUpSpeed");
 
-        private PlayerController _controller;
-        private Animator _animator;
-
         // Last values written, to skip redundant Animator writes.
         private float _lastSpeed = -1f;
         private bool _lastGrounded, _lastJumping, _lastFalling, _lastDiving, _lastDashing, _lastKnockedBack;
@@ -48,17 +50,20 @@ namespace PassingOverIt.Player
 
         private void Awake()
         {
-            _controller = GetComponent<PlayerController>();
-            _animator = GetComponent<Animator>();
+            if (controller == null)
+                Debug.LogError($"[PlayerAnimation] Missing 'controller' reference on '{name}'. Assign it in the Inspector.", this);
 
-            if (_animator == null)
+            if (animator == null)
+                Debug.LogError($"[PlayerAnimation] Missing 'animator' reference on '{name}'. Assign it in the Inspector.", this);
+
+            if (controller == null || animator == null)
             {
-                Debug.LogWarning($"[PlayerAnimation] No Animator found on {name}. Animations will not play.", this);
+                enabled = false;
                 return;
             }
 
             // CharacterController.Move() must be the only thing moving the player.
-            _animator.applyRootMotion = false;
+            animator.applyRootMotion = false;
 
             ApplyAnimSpeeds();
         }
@@ -66,10 +71,10 @@ namespace PassingOverIt.Player
         /// <summary>Applies configured animation speed multipliers to Animator parameters.</summary>
         public void ApplyAnimSpeeds()
         {
-            if (_animator == null || _controller == null) return;
+            if (animator == null || controller == null) return;
 
-            _animator.SetFloat(DiveGetUpSpeedHash, _controller.DiveGetUpAnimSpeed);
-            _animator.SetFloat(ExplosionGetUpSpeedHash, _controller.ExplosionGetUpAnimSpeed);
+            animator.SetFloat(DiveGetUpSpeedHash, controller.DiveGetUpAnimSpeed);
+            animator.SetFloat(ExplosionGetUpSpeedHash, controller.ExplosionGetUpAnimSpeed);
         }
 
         private void OnEnable() => _lastPosition = transform.position;
@@ -77,10 +82,10 @@ namespace PassingOverIt.Player
         /// <summary>Starts the jump animation. Called locally on jump and via RPC on observers.</summary>
         public void PlayJumpAnimation()
         {
-            if (_animator == null) return;
+            if (animator == null) return;
 
-            _animator.ResetTrigger(LandTriggerHash);
-            _animator.Play(JumpStartState, 0, 0f);
+            animator.ResetTrigger(LandTriggerHash);
+            animator.Play(JumpStartState, 0, 0f);
             SetBool(IsFallingHash, false, ref _lastFalling);
             SetBool(IsGroundedHash, false, ref _lastGrounded);
         }
@@ -88,64 +93,64 @@ namespace PassingOverIt.Player
         /// <summary>Triggers the land animation on high-velocity impact.</summary>
         public void PlayLandAnimation()
         {
-            if (_animator == null) return;
+            if (animator == null) return;
 
-            _animator.SetTrigger(LandTriggerHash);
+            animator.SetTrigger(LandTriggerHash);
         }
 
         /// <summary>Triggers the dash animation. Resets dive trigger to ensure mutual exclusion.</summary>
         public void PlayDashAnimation()
         {
-            if (_animator == null) return;
+            if (animator == null) return;
 
-            _animator.ResetTrigger(DiveTriggerHash);
-            _animator.ResetTrigger(LandTriggerHash);
-            _animator.SetTrigger(DashTriggerHash);
+            animator.ResetTrigger(DiveTriggerHash);
+            animator.ResetTrigger(LandTriggerHash);
+            animator.SetTrigger(DashTriggerHash);
         }
 
         /// <summary>Triggers the dive animation. Resets dash trigger to ensure mutual exclusion.</summary>
         public void PlayDiveAnimation()
         {
-            if (_animator == null) return;
+            if (animator == null) return;
 
             ApplyAnimSpeeds();
-            _animator.ResetTrigger(DashTriggerHash);
-            _animator.ResetTrigger(LandTriggerHash);
-            _animator.SetTrigger(DiveTriggerHash);
+            animator.ResetTrigger(DashTriggerHash);
+            animator.ResetTrigger(LandTriggerHash);
+            animator.SetTrigger(DiveTriggerHash);
         }
 
         /// <summary>Triggers the explosion knock-back animation and updates KnockedBack state.</summary>
         public void PlayExplosionAnimation(bool isKnockedBack)
         {
-            if (_animator == null) return;
+            if (animator == null) return;
 
             ApplyAnimSpeeds();
             SetBool(KnockedBackHash, isKnockedBack, ref _lastKnockedBack);
             if (isKnockedBack)
             {
-                _animator.ResetTrigger(DashTriggerHash);
-                _animator.ResetTrigger(DiveTriggerHash);
-                _animator.ResetTrigger(LandTriggerHash);
-                _animator.SetTrigger(ExplodeTriggerHash);
+                animator.ResetTrigger(DashTriggerHash);
+                animator.ResetTrigger(DiveTriggerHash);
+                animator.ResetTrigger(LandTriggerHash);
+                animator.SetTrigger(ExplodeTriggerHash);
             }
         }
 
         private void Update()
         {
-            if (_animator == null) return;
+            if (animator == null) return;
 
-            bool isDriver = _controller.IsLocalDriver;
+            bool isDriver = controller.IsLocalDriver;
             if (!isDriver)
                 EstimateVelocity();
 
             UpdateSpeed(isDriver);
 
-            SetBool(IsGroundedHash,  _controller.IsGrounded,            ref _lastGrounded);
-            SetBool(IsJumpingHash,   _controller.IsJumping,             ref _lastJumping);
+            SetBool(IsGroundedHash,  controller.IsGrounded,            ref _lastGrounded);
+            SetBool(IsJumpingHash,   controller.IsJumping,             ref _lastJumping);
             SetBool(IsFallingHash,   IsFalling(isDriver),               ref _lastFalling);
-            SetBool(IsDivingHash,    _controller.IsDiving,              ref _lastDiving);
-            SetBool(IsDashingHash,   _controller.IsDashing,             ref _lastDashing);
-            SetBool(KnockedBackHash, _controller.IsKnockedBack,         ref _lastKnockedBack);
+            SetBool(IsDivingHash,    controller.IsDiving,              ref _lastDiving);
+            SetBool(IsDashingHash,   controller.IsDashing,             ref _lastDashing);
+            SetBool(KnockedBackHash, controller.IsKnockedBack,         ref _lastKnockedBack);
         }
 
         private void EstimateVelocity()
@@ -162,24 +167,24 @@ namespace PassingOverIt.Player
             // Input magnitude for the owner (landing drift won't pollute Speed);
             // synced horizontal movement for remote players.
             float target = isDriver
-                ? _controller.MoveInputMagnitude
-                : new Vector2(_estimatedVelocity.x, _estimatedVelocity.z).magnitude / _controller.MoveSpeed;
+                ? controller.MoveInputMagnitude
+                : new Vector2(_estimatedVelocity.x, _estimatedVelocity.z).magnitude / controller.MoveSpeed;
 
             _smoothedSpeed = Mathf.MoveTowards(_smoothedSpeed, Mathf.Clamp01(target), speedSmoothRate * Time.deltaTime);
 
             if (Mathf.Approximately(_smoothedSpeed, _lastSpeed)) return;
 
-            _animator.SetFloat(SpeedHash, _smoothedSpeed);
+            animator.SetFloat(SpeedHash, _smoothedSpeed);
             _lastSpeed = _smoothedSpeed;
         }
 
         private bool IsFalling(bool isDriver)
         {
             if (isDriver)
-                return _controller.IsFalling;
+                return controller.IsFalling;
 
-            return !_controller.IsGrounded
-                && !_controller.IsDiving
+            return !controller.IsGrounded
+                && !controller.IsDiving
                 && _estimatedVelocity.y < -RemoteFallThreshold;
         }
 
@@ -187,7 +192,7 @@ namespace PassingOverIt.Player
         {
             if (value == lastValue) return;
 
-            _animator.SetBool(hash, value);
+            animator.SetBool(hash, value);
             lastValue = value;
         }
     }

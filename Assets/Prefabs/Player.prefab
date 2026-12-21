@@ -172,6 +172,7 @@ MonoBehaviour:
   showDeadZoneGizmos: 1
   characterController: {fileID: 1903174716742631372}
   cam: {fileID: 0}
+  playerAnimation: {fileID: 3986563148673007876}
 --- !u!114 &3986563148673007876
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -184,6 +185,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f96fee5904b9c440afe0a781e9858c7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PassingOverIt.Player.PlayerAnimation
+  controller: {fileID: 904624871022323811}
+  animator: {fileID: 2599088604033038839}
   speedSmoothRate: 10
 --- !u!114 &8671176689777602694
 MonoBehaviour:

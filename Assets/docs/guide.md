@@ -267,45 +267,40 @@ Use primarily for:
 
 ---
 
-# 4. 🎯 Reference Caching
+# 4. 🎯 Inspector Wiring & Reference Caching
 
-## A. Component Fetching
+## A. Wire Components in the Inspector (No `GetComponent` Fallbacks)
 
-Cache frequently accessed components.
+Prefer `[SerializeField]` references assigned directly in the Inspector (including same-GameObject and child components) instead of fetching them with `GetComponent<T>()` or `GetComponentInChildren<T>()` in `Awake()`.
 
 ```csharp
-private Rigidbody _rigidbody;
-private Animator _animator;
+[Header("References")]
+[SerializeField] private PlayerController controller;
+[SerializeField] private Animator animator;
 
 private void Awake()
 {
-    _rigidbody = GetComponent<Rigidbody>();
-    _animator = GetComponent<Animator>();
+    if (controller == null)
+        Debug.LogError($"[{nameof(PlayerAnimation)}] Missing 'controller' reference on '{name}'. Assign it in the Inspector.", this);
+
+    if (animator == null)
+        Debug.LogError($"[{nameof(PlayerAnimation)}] Missing 'animator' reference on '{name}'. Assign it in the Inspector.", this);
 }
 ```
 
-Do not repeatedly call:
+### Rule
 
-```csharp
-GetComponent<T>()
-```
+> Do not silently fall back to `GetComponent<T>()` when an Inspector reference is left empty. Log a clear `Debug.LogError` and guard safely so missing wiring is caught immediately.
 
-inside hot paths.
+Editor generator scripts (e.g. scene builders) that create GameObjects with `AddComponent<T>()` should also wire their serialized references via `SerializedObject`.
 
 ---
 
 ## B. Camera Reference
 
-Cache camera references.
+Prefer wiring the camera (and Cinemachine components) via `[SerializeField]` in the Inspector for scene objects.
 
-```csharp
-private Camera _mainCamera;
-
-private void Awake()
-{
-    _mainCamera = Camera.main;
-}
-```
+Only fall back to `Camera.main` / lookup once during initialization for **runtime-spawned prefabs** that cannot directly reference scene objects (and cache the result).
 
 Do not repeatedly access `Camera.main` in `Update()`.
 
@@ -313,23 +308,24 @@ Do not repeatedly access `Camera.main` in `Update()`.
 
 ## C. Transform References
 
-Cache frequently accessed transforms instead of repeatedly traversing the hierarchy.
+Wire or cache frequently accessed transforms instead of repeatedly traversing the hierarchy.
 
 ---
 
-## D. Runtime Object Searching
+## D. Avoid Runtime Object Searching
 
-Do not use the following during gameplay hot paths:
+Do not use runtime scene searches instead of Inspector wiring or explicit dependency injection:
 
 ```csharp
 GameObject.Find()
 GameObject.FindWithTag()
+GameObject.FindGameObjectsWithTag()
 FindFirstObjectByType<T>()
 FindAnyObjectByType<T>()
 Transform.Find()
 ```
 
-Resolve dependencies during initialization and cache them.
+Wire scene dependencies in the Inspector (or inject them explicitly via `Initialize(...)`). Only allow one-time lookups when a runtime-spawned prefab genuinely cannot reference a scene object directly, and cache the result immediately.
 
 ---
 
@@ -1140,9 +1136,23 @@ Document:
 
 # 29. 🧭 Dependency Management
 
-Prefer explicit dependencies over hidden scene searches.
+Prefer **Inspector-wired `[SerializeField]` references** and explicit dependency injection over hidden scene searches or `GetComponent` fallbacks.
 
-Good:
+Good (Inspector wiring for scene/prefab references):
+
+```csharp
+[Header("References")]
+[SerializeField] private BombManager bombManager;
+[SerializeField] private RoundManager roundManager;
+
+private void Awake()
+{
+    if (bombManager == null)
+        Debug.LogError($"[{GetType().Name}] Missing 'bombManager' reference on '{name}'. Assign it in the Inspector.", this);
+}
+```
+
+Good (explicit injection for runtime-created objects):
 
 ```csharp
 public void Initialize(
@@ -1154,7 +1164,7 @@ public void Initialize(
 }
 ```
 
-Avoid systems secretly finding everything they need at runtime.
+Avoid systems secretly finding everything they need at runtime with `Find*()` or `GetComponent*()` fallbacks. If a reference is missing, fail loudly with `Debug.LogError`.
 
 This makes the code easier for both humans and AI assistants to reason about.
 
@@ -1169,7 +1179,7 @@ When modifying this codebase, AI assistants must:
 3. Avoid adding `Update()` polling when an event-driven solution is appropriate.
 4. Use events/delegates for state changes that do not require per-frame evaluation.
 5. Properly subscribe/unsubscribe events.
-6. Cache frequently accessed components and references.
+6. Wire component and scene references in the Inspector (`[SerializeField]`) and log `Debug.LogError` if missing instead of using `GetComponent*()` / `Find*()` fallbacks (also wire them in editor builder scripts).
 7. Use object pooling for frequently created/destroyed gameplay objects.
 8. Avoid unnecessary network synchronization.
 9. Keep authoritative gameplay logic on the server.
@@ -1177,7 +1187,7 @@ When modifying this codebase, AI assistants must:
 11. Reuse collections where appropriate.
 12. Use appropriate physics LayerMasks.
 13. Avoid unnecessary logging.
-14. Avoid unnecessary `Find*()` calls.
+14. Avoid `Find*()` and `GetComponent*()` calls — wire references in the Inspector or inject them explicitly (allow one-time cached lookup only when a runtime-spawned prefab cannot reference a scene object directly).
 15. Prefer readable code unless profiling justifies additional complexity.
 16. Do not introduce Jobs/Burst or other advanced optimization techniques without a legitimate workload.
 17. Preserve existing public APIs unless there is a strong reason to change them.
@@ -1194,9 +1204,9 @@ When modifying this codebase, AI assistants must:
 
 1. **No unnecessary allocations in hot paths.**
 2. **No LINQ in runtime hot paths.**
-3. **No `GetComponent()` in hot paths.**
-4. **No `Find*()` calls during gameplay.**
-5. **Cache frequently used references.**
+3. **Wire references in the Inspector (`[SerializeField]`) instead of calling `GetComponent*()` (log `Debug.LogError` if null).**
+4. **Avoid `Find*()` calls — never use them in hot paths or as fallbacks for wireable references.**
+5. **Only allow cached one-time lookups when a runtime-spawned prefab cannot reference a scene object directly.**
 6. **Use NonAlloc APIs where appropriate.**
 7. **Pool frequently spawned/destroyed objects.**
 8. **No unnecessary `Update()` loops.**

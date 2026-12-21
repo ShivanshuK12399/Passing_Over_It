@@ -95,6 +95,7 @@ namespace PassingOverIt.Player
         [Header("References")]
         public CharacterController characterController;
         public Transform cam;
+        [SerializeField] private PlayerAnimation playerAnimation;
 
         private const float MoveInputThreshold = 0.1f;
         private const float DiveRotationRate = 8f;
@@ -108,7 +109,6 @@ namespace PassingOverIt.Player
         private CinemachineOrbitalFollow _orbitalFollow;
         private CinemachineInputAxisController _axisController;
         private Transform _cameraTargetProxy;
-        private PlayerAnimation _playerAnimation;
         private Vector3 _normalControllerCenter;
         private bool _isInitialized;
 
@@ -248,12 +248,12 @@ namespace PassingOverIt.Player
 
         private void Awake()
         {
-            _playerAnimation = GetComponent<PlayerAnimation>();
+            if (playerAnimation == null)
+                Debug.LogError($"[PlayerController] Missing 'playerAnimation' reference on '{name}'. Assign it in the Inspector.", this);
 
             if (characterController == null)
-                characterController = GetComponent<CharacterController>();
-
-            if (characterController != null)
+                Debug.LogError($"[PlayerController] Missing 'characterController' reference on '{name}'. Assign it in the Inspector.", this);
+            else
                 _normalControllerCenter = characterController.center;
         }
 
@@ -369,7 +369,7 @@ namespace PassingOverIt.Player
 
                 if (isHardLanding && _divePhase == DivePhase.None && !_isDiving && _knockbackPhase == KnockbackPhase.None)
                 {
-                    _playerAnimation?.PlayLandAnimation();
+                    playerAnimation?.PlayLandAnimation();
                     ServerLandRpc();
                 }
 
@@ -640,7 +640,7 @@ namespace PassingOverIt.Player
             _landingTimer = 0f;
             _runStartTimer = runStartDuration;
 
-            _playerAnimation?.PlayJumpAnimation();
+            playerAnimation?.PlayJumpAnimation();
             ServerJumpRpc();
         }
 
@@ -648,13 +648,13 @@ namespace PassingOverIt.Player
         private void ServerJumpRpc() => ObserversJumpRpc();
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void ObserversJumpRpc() => _playerAnimation?.PlayJumpAnimation();
+        private void ObserversJumpRpc() => playerAnimation?.PlayJumpAnimation();
 
         [ServerRpc]
         private void ServerLandRpc() => ObserversLandRpc();
 
         [ObserversRpc(ExcludeOwner = true)]
-        private void ObserversLandRpc() => _playerAnimation?.PlayLandAnimation();
+        private void ObserversLandRpc() => playerAnimation?.PlayLandAnimation();
 
         #endregion
 
@@ -669,7 +669,7 @@ namespace PassingOverIt.Player
             _landingTimer = 0f;
 
             SetCameraDamping(dashDamping);
-            _playerAnimation?.PlayDashAnimation();
+            playerAnimation?.PlayDashAnimation();
         }
 
         private void HandleDash()
@@ -731,7 +731,7 @@ namespace PassingOverIt.Player
                 _verticalSpeed = diveUpwardForce;
             _landingTimer = 0f;
 
-            _playerAnimation?.PlayDiveAnimation();
+            playerAnimation?.PlayDiveAnimation();
         }
 
         private void HandleDive()
@@ -1088,7 +1088,7 @@ namespace PassingOverIt.Player
                 SetControllerHeight(normalControllerHeight);
             }
 
-            _playerAnimation?.PlayExplosionAnimation(true);
+            playerAnimation?.PlayExplosionAnimation(true);
         }
 
         private void HandleKnockback()
@@ -1131,7 +1131,7 @@ namespace PassingOverIt.Player
                         _knockbackTimer = BaseExplosionGetUpClipDuration / Mathf.Max(0.1f, explosionGetUpAnimSpeed);
 
                         // KnockedBack = false triggers transition from Explosion_End to Explosion_GetUp in Animator
-                        _playerAnimation?.PlayExplosionAnimation(false);
+                        playerAnimation?.PlayExplosionAnimation(false);
                     }
                     break;
 
@@ -1159,7 +1159,7 @@ namespace PassingOverIt.Player
             _canDash = true;
             _isRecoveringRotation = true;
             ResetRunStart();
-            _playerAnimation?.PlayExplosionAnimation(false);
+            playerAnimation?.PlayExplosionAnimation(false);
 
             if (IsServerStarted)
             {
@@ -1208,7 +1208,7 @@ namespace PassingOverIt.Player
             {
                 transform.position = position;
             }
-            _playerAnimation?.PlayExplosionAnimation(false);
+            playerAnimation?.PlayExplosionAnimation(false);
             if (IsLocalDriver)
                 SnapCameraTargetToAnchor();
         }

@@ -62,7 +62,8 @@ public class UIController : MonoBehaviour
     {
         if (touchCameraField == null)
         {
-            touchCameraField = FindFirstObjectByType<TouchCameraField>();
+            Debug.LogError($"[UIController] Missing 'touchCameraField' reference on '{name}'. Assign it in the Inspector.", this);
+            return;
         }
 
         if (sensitivityXSlider != null)

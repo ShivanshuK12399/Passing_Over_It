@@ -383,16 +383,6 @@ namespace PassingOverIt.Bomb
             return _activePlayersCache;
         }
 
-        private Vector3 GetRandomSpawnPosition()
-        {
-            GameObject[] spawnPoints = GameObject.FindGameObjectsWithTag("Respawn");
-            if (spawnPoints != null && spawnPoints.Length > 0)
-            {
-                return spawnPoints[UnityEngine.Random.Range(0, spawnPoints.Length)].transform.position;
-            }
-            return Vector3.up * 1.0f;
-        }
-
         #endregion
     }
 }

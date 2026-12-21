@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using Unity.Cinemachine;
-using PassingOverIt.Player;
 
 namespace PassingOverIt.Player
 {
@@ -15,38 +14,23 @@ namespace PassingOverIt.Player
     {
         [Header("Camera Reference")]
         public CinemachineCamera freeLookCam;
+        [SerializeField] private CinemachineOrbitalFollow orbitalFollow;
 
         [Header("Sensitivity Settings")]
         public float sensitivityX = 0.15f;
         public float sensitivityY = 0.15f;
         public bool invertY = false;
 
-        private CinemachineOrbitalFollow orbitalFollow;
-
-        private void Start()
-        {
-            FindCameraReferences();
-        }
-
-        private void OnEnable()
-        {
-            FindCameraReferences();
-        }
-
-        private void FindCameraReferences()
+        private void Awake()
         {
             if (freeLookCam == null)
             {
-                PlayerController pc = FindFirstObjectByType<PlayerController>();
-                if (pc != null)
-                {
-                    freeLookCam = pc.freeLookCam;
-                }
+                Debug.LogError($"[TouchCameraField] Missing 'freeLookCam' reference on '{name}'. Assign it in the Inspector.", this);
             }
 
-            if (freeLookCam != null && orbitalFollow == null)
+            if (orbitalFollow == null)
             {
-                orbitalFollow = freeLookCam.GetComponent<CinemachineOrbitalFollow>();
+                Debug.LogError($"[TouchCameraField] Missing 'orbitalFollow' reference on '{name}'. Assign it in the Inspector.", this);
             }
         }
 
@@ -57,11 +41,7 @@ namespace PassingOverIt.Player
 
         public void OnDrag(PointerEventData eventData)
         {
-            if (orbitalFollow == null)
-            {
-                FindCameraReferences();
-                if (orbitalFollow == null) return;
-            }
+            if (orbitalFollow == null) return;
 
             Vector2 delta = eventData.delta;
 
@@ -78,5 +58,4 @@ namespace PassingOverIt.Player
             // Touch released
         }
     }
-
 }

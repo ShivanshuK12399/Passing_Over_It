@@ -71,11 +71,7 @@ namespace PassingOverIt.Networking
         {
             if (networkManager == null)
             {
-                networkManager = InstanceFinder.NetworkManager;
-            }
-            if (networkManager == null)
-            {
-                networkManager = FindFirstObjectByType<NetworkManager>();
+                Debug.LogError($"[DedicatedServerManager] Missing 'networkManager' reference on '{name}'. Assign it in the Inspector.", this);
             }
         }
 

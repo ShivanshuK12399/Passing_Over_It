@@ -208,6 +208,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a3f8c410b2e54d92a1c87e9f3b540192, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JoystickBaseTouchForwarder
+  baseRectTransform: {fileID: 62793324}
   targetOnScreenStick: {fileID: 234173484}
 --- !u!1001 &92809260
 PrefabInstance:
@@ -5168,7 +5169,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7bd06d57c081f514a87f055b1bff3973, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TouchCameraField
-  freeLookCam: {fileID: 0}
+  freeLookCam: {fileID: 194848721}
+  orbitalFollow: {fileID: 194848720}
   sensitivityX: 0.2
   sensitivityY: 0.2
   invertY: 0
@@ -7194,6 +7196,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f3a1c2d4e5b6a708192a3b4c5d6e7f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PassingOverIt.Arena.BounceBlock
+  blockCollider: {fileID: 492428712}
   sideBounceSpeed: 18
   sideBounceHop: 10
   sideBounceDuration: 0.5
@@ -7213,6 +7216,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f3a1c2d4e5b6a708192a3b4c5d6e7f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PassingOverIt.Arena.BounceBlock
+  blockCollider: {fileID: 1198010698}
   sideBounceSpeed: 18
   sideBounceHop: 10
   sideBounceDuration: 0.5
@@ -7232,6 +7236,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f3a1c2d4e5b6a708192a3b4c5d6e7f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PassingOverIt.Arena.BounceBlock
+  blockCollider: {fileID: 1737170716}
   sideBounceSpeed: 18
   sideBounceHop: 10
   sideBounceDuration: 0.5
@@ -7251,6 +7256,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f3a1c2d4e5b6a708192a3b4c5d6e7f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PassingOverIt.Arena.BounceBlock
+  blockCollider: {fileID: 1903540040}
   sideBounceSpeed: 18
   sideBounceHop: 10
   sideBounceDuration: 0.5

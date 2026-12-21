@@ -11,18 +11,23 @@ using UnityEngine.InputSystem.OnScreen;
 [RequireComponent(typeof(RectTransform))]
 public class JoystickBaseTouchForwarder : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
 {
-    [Tooltip("Reference to the OnScreenStick component on the joystick handle. Automatically found in children if left unassigned.")]
-    [SerializeField] private OnScreenStick targetOnScreenStick;
+    [Header("References")]
+    [Tooltip("RectTransform of the joystick base.")]
+    [SerializeField] private RectTransform baseRectTransform;
 
-    private RectTransform baseRectTransform;
+    [Tooltip("Reference to the OnScreenStick component on the joystick handle.")]
+    [SerializeField] private OnScreenStick targetOnScreenStick;
 
     private void Awake()
     {
-        baseRectTransform = GetComponent<RectTransform>();
+        if (baseRectTransform == null)
+        {
+            Debug.LogError($"[JoystickBaseTouchForwarder] Missing 'baseRectTransform' reference on '{name}'. Assign it in the Inspector.", this);
+        }
 
         if (targetOnScreenStick == null)
         {
-            targetOnScreenStick = GetComponentInChildren<OnScreenStick>();
+            Debug.LogError($"[JoystickBaseTouchForwarder] Missing 'targetOnScreenStick' reference on '{name}'. Assign it in the Inspector.", this);
         }
     }
 

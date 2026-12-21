@@ -12,6 +12,10 @@ namespace PassingOverIt.Arena
     [RequireComponent(typeof(Collider))]
     public class BounceBlock : MonoBehaviour
     {
+        [Header("References")]
+        [Tooltip("Collider attached to this bounce block.")]
+        [SerializeField] private Collider blockCollider;
+
         [Header("Bounce Physics")]
         [Tooltip("Horizontal push-back speed when hitting the side of the block (m/s).")]
         [SerializeField, Min(0f)] private float sideBounceSpeed = 18f;
@@ -41,7 +45,6 @@ namespace PassingOverIt.Arena
         private static readonly List<BounceBlock> AllBlocks = new List<BounceBlock>(16);
 
         private Transform _transform;
-        private Collider _collider;
         private int _colliderId;
         private Vector3 _baseScale;
         private Vector3 _squashAxis = Vector3.up;
@@ -83,8 +86,11 @@ namespace PassingOverIt.Arena
         private void Awake()
         {
             _transform = transform;
-            _collider = GetComponent<Collider>();
-            _colliderId = _collider != null ? _collider.GetInstanceID() : 0;
+            if (blockCollider == null)
+            {
+                Debug.LogError($"[BounceBlock] Missing 'blockCollider' reference on '{name}'. Assign it in the Inspector.", this);
+            }
+            _colliderId = blockCollider != null ? blockCollider.GetInstanceID() : 0;
             _baseScale = _transform.localScale;
 
             // Register in Awake because setting enabled = false skips OnEnable on load.
