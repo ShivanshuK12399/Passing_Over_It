@@ -406,6 +406,8 @@ namespace PassingOverIt.Player
             if (_isDashing)
             {
                 HandleDash();
+                if (IsLocalDriver)
+                    TryHandleMousePassInput();
                 return;
             }
 
@@ -413,12 +415,7 @@ namespace PassingOverIt.Player
             {
                 HandleMovement();
                 HandleDashCooldown();
-
-                bool canPass = !CursorManager.IsEnabled || CursorManager.IsCursorLocked;
-                if (canPass && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-                {
-                    TryPassBomb();
-                }
+                TryHandleMousePassInput();
             }
 
             if (_isRecoveringRotation)
@@ -468,9 +465,21 @@ namespace PassingOverIt.Player
                 _isJumpPressed = true;
         }
 
+        private bool CanDashAsCurrentRole => HasBomb || (GameManager.Instance != null && GameManager.Instance.UnlockAllButtonsForTesting);
+        private bool CanDiveAsCurrentRole => !HasBomb || (GameManager.Instance != null && GameManager.Instance.UnlockAllButtonsForTesting);
+
+        private void TryHandleMousePassInput()
+        {
+            bool canPass = !CursorManager.IsEnabled || CursorManager.IsCursorLocked;
+            if (canPass && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                TryPassBomb();
+            }
+        }
+
         private void OnDashInput(InputAction.CallbackContext context)
         {
-            if (!_isGrounded || !_canDash || _isDashing || _isDiving || _divePhase != DivePhase.None || _knockbackPhase != KnockbackPhase.None) return;
+            if (!CanDashAsCurrentRole || !_isGrounded || !_canDash || _isDashing || _isDiving || _divePhase != DivePhase.None || _knockbackPhase != KnockbackPhase.None) return;
             if (disableDashDuringLanding && _landingTimer > 0f) return;
 
             Vector3 dir = GetActionDirection();
@@ -601,8 +610,8 @@ namespace PassingOverIt.Player
                 if (_isJumping && _verticalSpeed < jumpHeight)
                     _isJumping = false;
 
-                // A second jump press while airborne triggers a dive.
-                if (_isJumpPressed && _canDive && _divePhase == DivePhase.None)
+                // A second jump press while airborne triggers a dive (runners only, unless testing unlock is enabled).
+                if (_isJumpPressed && _canDive && _divePhase == DivePhase.None && CanDiveAsCurrentRole)
                     StartDive();
             }
 
@@ -686,7 +695,11 @@ namespace PassingOverIt.Player
         }
 
         [ServerRpc]
-        private void ServerDashRpc(Vector3 dir) => ObserversDashRpc(dir);
+        private void ServerDashRpc(Vector3 dir)
+        {
+            if (!CanDashAsCurrentRole) return;
+            ObserversDashRpc(dir);
+        }
 
         [ObserversRpc(ExcludeOwner = true)]
         private void ObserversDashRpc(Vector3 dir) => StartDash(dir);
@@ -803,7 +816,11 @@ namespace PassingOverIt.Player
         }
 
         [ServerRpc]
-        private void ServerDiveRpc(Vector3 dir) => ObserversDiveRpc(dir);
+        private void ServerDiveRpc(Vector3 dir)
+        {
+            if (!CanDiveAsCurrentRole) return;
+            ObserversDiveRpc(dir);
+        }
 
         [ObserversRpc(ExcludeOwner = true)]
         private void ObserversDiveRpc(Vector3 dir) => BeginDive(dir);

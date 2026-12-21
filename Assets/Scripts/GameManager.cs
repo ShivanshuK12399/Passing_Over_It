@@ -14,10 +14,15 @@ public class GameManager : MonoBehaviour
     // Delegate & Event for control mode changes
     public delegate void ControlModeChangedHandler(bool isTouchEnabled);
     public static event ControlModeChangedHandler OnControlModeChanged;
+    public static event Action<bool> OnTestingUnlockChanged;
 
     [Header("Input Control Settings")]
     [Tooltip("If true, Touch UI controls (Joystick, Jump, Dash) are enabled. If false, Keyboard controls are active and Touch UI is hidden.")]
     [SerializeField] private bool useTouchControls = true;
+
+    [Header("Testing Settings")]
+    [Tooltip("If true, shows Dash and Pass buttons and allows dashing without holding the bomb for testing.")]
+    [SerializeField] private bool unlockAllButtonsForTesting = false;
 
     public bool UseTouchControls
     {
@@ -28,6 +33,19 @@ public class GameManager : MonoBehaviour
             {
                 useTouchControls = value;
                 OnControlModeChanged?.Invoke(useTouchControls);
+            }
+        }
+    }
+
+    public bool UnlockAllButtonsForTesting
+    {
+        get => unlockAllButtonsForTesting;
+        set
+        {
+            if (unlockAllButtonsForTesting != value)
+            {
+                unlockAllButtonsForTesting = value;
+                OnTestingUnlockChanged?.Invoke(unlockAllButtonsForTesting);
             }
         }
     }
@@ -50,6 +68,7 @@ public class GameManager : MonoBehaviour
 
         // Notify subscribers of initial state
         OnControlModeChanged?.Invoke(useTouchControls);
+        OnTestingUnlockChanged?.Invoke(unlockAllButtonsForTesting);
     }
 
     private void OnValidate()
@@ -57,6 +76,7 @@ public class GameManager : MonoBehaviour
         if (Application.isPlaying)
         {
             OnControlModeChanged?.Invoke(useTouchControls);
+            OnTestingUnlockChanged?.Invoke(unlockAllButtonsForTesting);
         }
     }
 }

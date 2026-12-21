@@ -25,16 +25,19 @@ public class UIController : MonoBehaviour
     [SerializeField] private TMP_Text bombTimerText;
     [SerializeField] private Button passBombButton;
     [SerializeField] private GameObject bombHolderIndicator;
+    [SerializeField] private GameObject dashButton;
 
     private void Start()
     {
         InitializeSensitivitySliders();
         InitializePassButton();
+        SyncBombHolderUI();
     }
 
     private void OnEnable()
     {
         GameManager.OnControlModeChanged += HandleControlModeChanged;
+        GameManager.OnTestingUnlockChanged += HandleTestingUnlockChanged;
         PassingOverIt.Bomb.BombManager.OnTimerSecondChanged += HandleTimerSecondChanged;
         PassingOverIt.Bomb.BombManager.OnBombHolderChanged += HandleBombHolderChanged;
 
@@ -43,11 +46,14 @@ public class UIController : MonoBehaviour
         {
             HandleControlModeChanged(GameManager.Instance.UseTouchControls);
         }
+
+        SyncBombHolderUI();
     }
 
     private void OnDisable()
     {
         GameManager.OnControlModeChanged -= HandleControlModeChanged;
+        GameManager.OnTestingUnlockChanged -= HandleTestingUnlockChanged;
         PassingOverIt.Bomb.BombManager.OnTimerSecondChanged -= HandleTimerSecondChanged;
         PassingOverIt.Bomb.BombManager.OnBombHolderChanged -= HandleBombHolderChanged;
     }
@@ -150,17 +156,38 @@ public class UIController : MonoBehaviour
         }
     }
 
+    private void HandleTestingUnlockChanged(bool isUnlocked)
+    {
+        SyncBombHolderUI();
+    }
+
+    private void SyncBombHolderUI()
+    {
+        PassingOverIt.Bomb.BombManager bombManager = PassingOverIt.Bomb.BombManager.Instance;
+        PlayerController holder = bombManager != null
+            ? bombManager.GetPlayerByObjectId(bombManager.CurrentHolderObjectId.Value)
+            : null;
+        HandleBombHolderChanged(holder);
+    }
+
     private void HandleBombHolderChanged(PlayerController newHolder)
     {
-        bool localHasBomb = false;
-        if (newHolder != null && newHolder.IsOwner)
-        {
-            localHasBomb = true;
-        }
+        bool localHasBomb = newHolder != null && newHolder.IsOwner;
+        bool showTaggerButtons = localHasBomb || (GameManager.Instance != null && GameManager.Instance.UnlockAllButtonsForTesting);
 
         if (bombHolderIndicator != null)
         {
             bombHolderIndicator.SetActive(localHasBomb);
+        }
+
+        if (dashButton != null)
+        {
+            dashButton.SetActive(showTaggerButtons);
+        }
+
+        if (passBombButton != null)
+        {
+            passBombButton.gameObject.SetActive(showTaggerButtons);
         }
     }
 }

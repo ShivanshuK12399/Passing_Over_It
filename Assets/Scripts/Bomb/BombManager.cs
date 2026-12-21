@@ -141,15 +141,11 @@ namespace PassingOverIt.Bomb
         [ServerRpc(RequireOwnership = false)]
         public void ServerRequestPassBombRpc(int taggerObjectId, int targetObjectId)
         {
-            // Auto-assign bomb to tagger if no holder exists yet
+            // Reject pass if no active bomb holder exists
             if (CurrentHolderObjectId.Value < 0)
             {
-                CurrentHolderObjectId.Value = taggerObjectId;
-                TimerEndTime.Value = Time.timeAsDouble + bombTimerDuration;
-                IsTimerActive.Value = true;
-                _lastPasserObjectId = -1;
-                _wasBombPassedThisRound = false;
-                Debug.Log($"[BombManager] Auto-assigned bomb to tagger Player {taggerObjectId} before pass.");
+                Debug.LogWarning("[BombManager] Pass rejected: No active bomb holder.");
+                return;
             }
 
             // Cannot pass bomb to self
