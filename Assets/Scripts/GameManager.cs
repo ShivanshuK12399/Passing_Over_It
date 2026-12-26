@@ -57,6 +57,10 @@ public class GameManager : MonoBehaviour
             return;
         }
         Instance = this;
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        useTouchControls = true;
+#endif
     }
 
     private void Start()

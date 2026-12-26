@@ -60,7 +60,7 @@ CharacterController:
   m_Enabled: 1
   serializedVersion: 3
   m_Height: 2
-  m_Radius: 0.5
+  m_Radius: 0.6
   m_SlopeLimit: 45
   m_StepOffset: 0.3
   m_SkinWidth: 0.08
@@ -149,6 +149,7 @@ MonoBehaviour:
   diveGetUpAnimSpeed: 3
   normalControllerHeight: 2
   diveControllerHeight: 1
+  diveControllerForwardOffset: 1.1
   groundLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -234,7 +235,7 @@ MonoBehaviour:
   _initializeOrder: 0
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
-  _initializedTimestamp: -8584038074925510439
+  _initializedTimestamp: -8584033342160193364
   _localLevelOfDetailCalculationType: 0
   _useLevelOfDetail: 0
   _useRootLevelOfDetail: 1
@@ -433,39 +434,10 @@ PrefabInstance:
     - {fileID: 5866666021909216657, guid: bf3f310a7cfe4a24bbbeae71ab731aea, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: -7676119579348973300, guid: bf3f310a7cfe4a24bbbeae71ab731aea, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 3143282410542432713}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bf3f310a7cfe4a24bbbeae71ab731aea, type: 3}
 --- !u!4 &61908465992114033 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: bf3f310a7cfe4a24bbbeae71ab731aea, type: 3}
   m_PrefabInstance: {fileID: 527281892898240666}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &1308781671894102422 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: -7676119579348973300, guid: bf3f310a7cfe4a24bbbeae71ab731aea, type: 3}
-  m_PrefabInstance: {fileID: 527281892898240666}
-  m_PrefabAsset: {fileID: 0}
---- !u!135 &3143282410542432713
-SphereCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1308781671894102422}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Radius: 0.3
-  m_Center: {x: 0.0000000033776546, y: 0.028333867, z: 0.6898285}

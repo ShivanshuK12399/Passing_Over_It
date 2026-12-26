@@ -68,13 +68,13 @@ public class UIController : MonoBehaviour
 
         if (sensitivityXSlider != null)
         {
-            UpdateXText(touchCameraField.sensitivityX);
+            OnSensXChanged(sensitivityXSlider.value);
             sensitivityXSlider.onValueChanged.AddListener(OnSensXChanged);
         }
 
         if (sensitivityYSlider != null)
         {
-            UpdateYText(touchCameraField.sensitivityY);
+            OnSensYChanged(sensitivityYSlider.value);
             sensitivityYSlider.onValueChanged.AddListener(OnSensYChanged);
         }
     }

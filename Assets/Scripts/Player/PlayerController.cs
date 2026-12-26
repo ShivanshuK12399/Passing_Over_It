@@ -44,10 +44,6 @@ namespace PassingOverIt.Player
         [Tooltip("Minimum downward vertical velocity magnitude (m/s) required to trigger landing deceleration and impact animation.")]
         [SerializeField] private float minVerticalSpeedForLanding = 22f;
 
-        [Header("Debugging Tools")]
-        [Tooltip("If true, prints the landing velocity magnitude to the Console upon landing.")]
-        [SerializeField] private bool printLandingVelocity = false;
-
         [Header("Dash")]
         [SerializeField] private float dashSpeed = 20f;
         [SerializeField] private float dashDuration = 0.3f;
@@ -64,6 +60,8 @@ namespace PassingOverIt.Player
         [Header("Character Controller")]
         [SerializeField] private float normalControllerHeight = 2f;
         [SerializeField] private float diveControllerHeight = 1f;
+        [Tooltip("Forward (local Z) CharacterController center offset while diving so the panda's head doesn't clip into walls.")]
+        [SerializeField] private float diveControllerForwardOffset = 1.1f;
         [SerializeField] private LayerMask groundLayerMask = ~0;
         [SerializeField] private LayerMask playerLayerMask = ~0;
 
@@ -77,8 +75,6 @@ namespace PassingOverIt.Player
 
         [Header("Camera")]
         public CinemachineCamera freeLookCam;
-        [SerializeField] private float normalDamping = 1f;
-        [SerializeField] private float dashDamping = 0f;
 
         [Header("Camera Dead Zone")]
         [Tooltip("World-space offset from player root (feet) to the camera's center anchor (chest/neck height).")]
@@ -106,7 +102,6 @@ namespace PassingOverIt.Player
 
         // Input & camera
         private InputSystemActions _inputActions;
-        private CinemachineOrbitalFollow _orbitalFollow;
         private CinemachineInputAxisController _axisController;
         private Transform _cameraTargetProxy;
         private Vector3 _normalControllerCenter;
@@ -319,14 +314,12 @@ namespace PassingOverIt.Player
 
             if (freeLookCam == null) return;
 
-            _orbitalFollow = freeLookCam.GetComponent<CinemachineOrbitalFollow>();
             _axisController = freeLookCam.GetComponent<CinemachineInputAxisController>();
             UpdateAxisControllerState();
 
             _cameraTargetProxy = new GameObject($"CameraFollowTarget_{OwnerId}").transform;
             _cameraTargetProxy.position = GetCameraAnchorPosition();
             freeLookCam.Target.TrackingTarget = _cameraTargetProxy;
-            SetCameraDamping(normalDamping);
         }
 
         private void OnDestroy()
@@ -359,26 +352,13 @@ namespace PassingOverIt.Player
             bool justLanded = !_wasGrounded && _isGrounded;
             if (justLanded)
             {
-                Vector3 horiz = new Vector3(characterController.velocity.x, 0f, characterController.velocity.z);
-                float vertical = _verticalSpeed;
-                float verticalMag = Mathf.Abs(vertical);
-                float horizontal = horiz.magnitude;
-                float total = Mathf.Sqrt(horizontal * horizontal + vertical * vertical);
-                bool isHardLanding = verticalMag > minVerticalSpeedForLanding;
+                bool isHardLanding = Mathf.Abs(_verticalSpeed) > minVerticalSpeedForLanding;
                 bool shouldDecelerate = _divePhase == DivePhase.None && !_isDiving && _knockbackPhase == KnockbackPhase.None && isHardLanding;
 
                 if (isHardLanding && _divePhase == DivePhase.None && !_isDiving && _knockbackPhase == KnockbackPhase.None)
                 {
                     playerAnimation?.PlayLandAnimation();
                     ServerLandRpc();
-                }
-
-                if (IsLocalDriver && printLandingVelocity)
-                {
-                    if (isHardLanding)
-                        Debug.Log($"Velocity magnitude : {total:F1} (Vertical: {vertical:F1}, Horizontal: {horizontal:F1}) - Deceleration Triggered");
-                    else
-                        Debug.Log($"Velocity magnitude : {total:F1} (Vertical: {vertical:F1}, Horizontal: {horizontal:F1})");
                 }
 
                 if (shouldDecelerate)
@@ -426,6 +406,9 @@ namespace PassingOverIt.Player
 
         private bool CheckIsGrounded()
         {
+            if (_verticalSpeed > 0f)
+                return false;
+
             if (characterController.isGrounded)
                 return true;
 
@@ -543,15 +526,7 @@ namespace PassingOverIt.Player
                 speedMultiplier *= Mathf.Lerp(landingSpeedMultiplier, 1f, t);
             }
 
-            Vector3 velocity = _moveDir * (moveSpeed * speedMultiplier) + Vector3.up * UpdateVerticalSpeed();
-
-            if (_bounceTimer > 0f)
-            {
-                _bounceTimer -= Time.deltaTime;
-                float bounceFactor = _bounceDuration > 0.001f ? Mathf.Clamp01(_bounceTimer / _bounceDuration) : 0f;
-                velocity += _bounceVelocity * bounceFactor;
-            }
-
+            Vector3 velocity = _moveDir * (moveSpeed * speedMultiplier) + Vector3.up * UpdateVerticalSpeed() + ConsumeBounceVelocity();
             characterController.Move(velocity * Time.deltaTime);
         }
 
@@ -668,7 +643,6 @@ namespace PassingOverIt.Player
             _dashDir = dir;
             _landingTimer = 0f;
 
-            SetCameraDamping(dashDamping);
             playerAnimation?.PlayDashAnimation();
         }
 
@@ -682,7 +656,6 @@ namespace PassingOverIt.Player
             _isDashing = false;
             _dashCooldownTimer = dashCooldown;
             SkipRunStart();
-            SetCameraDamping(normalDamping);
         }
 
         private void HandleDashCooldown()
@@ -723,7 +696,7 @@ namespace PassingOverIt.Player
             _isJumpPressed = false;
             _isDashing = false;
 
-            SetControllerHeight(diveControllerHeight);
+            SetControllerHeight(diveControllerHeight, diveControllerForwardOffset);
 
             _diveDir = dir;
             _currentDiveSpeed = diveDistance;
@@ -734,6 +707,16 @@ namespace PassingOverIt.Player
             playerAnimation?.PlayDiveAnimation();
         }
 
+        private Vector3 ConsumeBounceVelocity()
+        {
+            if (_bounceTimer <= 0f)
+                return Vector3.zero;
+
+            _bounceTimer -= Time.deltaTime;
+            float bounceFactor = _bounceDuration > 0.001f ? Mathf.Clamp01(_bounceTimer / _bounceDuration) : 0f;
+            return _bounceVelocity * bounceFactor;
+        }
+
         private void HandleDive()
         {
             switch (_divePhase)
@@ -741,13 +724,17 @@ namespace PassingOverIt.Player
                 case DivePhase.Airborne:
                     _verticalSpeed += diveGravity * Time.deltaTime;
 
-                    Vector3 airVelocity = _diveDir * _currentDiveSpeed + Vector3.up * _verticalSpeed;
+                    Vector3 airVelocity = _diveDir * _currentDiveSpeed + Vector3.up * _verticalSpeed + ConsumeBounceVelocity();
                     characterController.Move(airVelocity * Time.deltaTime);
 
                     Quaternion pitched = Quaternion.LookRotation(_diveDir + Vector3.down * 0.5f);
                     transform.rotation = Quaternion.Lerp(transform.rotation, pitched, DiveRotationRate * Time.deltaTime);
 
-                    if (CheckIsGrounded())
+                    // If OnControllerColliderHit ended the dive (e.g. top BounceBlock launch), don't transition into Sliding.
+                if (_divePhase != DivePhase.Airborne)
+                    break;
+
+                if (CheckIsGrounded())
                     {
                         _divePhase = DivePhase.Sliding;
                         _currentDiveSlideSpeed = _currentDiveSpeed;
@@ -761,7 +748,7 @@ namespace PassingOverIt.Player
                     float slideProgress = Mathf.Clamp01(1f - (_diveTimer / diveSlideDuration));
                     _currentDiveSlideSpeed = Mathf.Lerp(diveDistance, 0f, slideProgress);
 
-                    Vector3 slideVelocity = (_diveDir * _currentDiveSlideSpeed) + (Vector3.up * groundedGravity);
+                    Vector3 slideVelocity = (_diveDir * _currentDiveSlideSpeed) + (Vector3.up * groundedGravity) + ConsumeBounceVelocity();
                     characterController.Move(slideVelocity * Time.deltaTime);
 
                     Vector3 currentEuler = transform.eulerAngles;
@@ -774,16 +761,15 @@ namespace PassingOverIt.Player
 
                     if (_diveTimer <= 0f)
                     {
-                        _isDiving = false;
-                        _divePhase = DivePhase.GettingUp;
-                        _diveTimer = BaseDiveGetUpClipDuration / Mathf.Max(0.1f, diveGetUpAnimSpeed);
+                        BeginDiveGetUp();
                     }
                     break;
 
                 case DivePhase.GettingUp:
                     _diveTimer -= Time.deltaTime;
 
-                    characterController.Move(Vector3.up * (groundedGravity * Time.deltaTime));
+                    Vector3 getUpVelocity = Vector3.up * groundedGravity + ConsumeBounceVelocity();
+                    characterController.Move(getUpVelocity * Time.deltaTime);
 
                     if (_diveTimer <= 0f)
                     {
@@ -804,7 +790,15 @@ namespace PassingOverIt.Player
             ResetRunStart();
         }
 
-        private void SetControllerHeight(float height)
+        private void BeginDiveGetUp()
+        {
+            _isDiving = false;
+            _divePhase = DivePhase.GettingUp;
+            _diveTimer = BaseDiveGetUpClipDuration / Mathf.Max(0.1f, diveGetUpAnimSpeed);
+            SetControllerHeight(diveControllerHeight, 0f);
+        }
+
+        private void SetControllerHeight(float height, float forwardOffset = 0f)
         {
             if (characterController == null) return;
 
@@ -812,6 +806,7 @@ namespace PassingOverIt.Player
             characterController.height = height;
             Vector3 center = _normalControllerCenter;
             center.y = bottomY + height * 0.5f;
+            center.z = _normalControllerCenter.z + forwardOffset;
             characterController.center = center;
         }
 
@@ -828,12 +823,6 @@ namespace PassingOverIt.Player
         #endregion
 
         #region Camera
-
-        private void SetCameraDamping(float value)
-        {
-            if (_orbitalFollow != null)
-                _orbitalFollow.TrackerSettings.PositionDamping = Vector3.one * value;
-        }
 
         private Vector3 GetCameraAnchorPosition() => transform.position + cameraTargetOffset;
 
@@ -906,7 +895,6 @@ namespace PassingOverIt.Player
             if (_isDashing)
             {
                 _isDashing = false;
-                SetCameraDamping(normalDamping);
             }
 
             Vector3 normal = hit.normal;
@@ -914,10 +902,14 @@ namespace PassingOverIt.Player
             {
                 // Top trampoline bounce
                 if (_divePhase != DivePhase.None)
+                {
                     EndDive();
+                    _canDive = false;
+                }
 
                 _verticalSpeed = block.TopBounceVelocity;
                 _isJumping = false;
+                _isGrounded = false;
             }
             else
             {
